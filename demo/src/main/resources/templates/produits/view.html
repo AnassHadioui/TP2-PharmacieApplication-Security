@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Détails du Produit</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.7.2/font/bootstrap-icons.css">
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container">
+        <a class="navbar-brand" href="/">
+            <i class="bi bi-capsule"></i> PharmaStock
+        </a>
+        <div class="navbar-nav">
+            <a class="nav-link" href="/">Accueil</a>
+            <a class="nav-link" href="/produits">Produits</a>
+        </div>
+        <div class="navbar-nav ms-auto">
+            <span class="navbar-text me-3" sec:authorize="isAuthenticated()">
+                Connecté en tant que: <span sec:authentication="name"></span>
+            </span>
+            <form th:action="@{/logout}" method="post" sec:authorize="isAuthenticated()" class="d-inline">
+                <button class="btn btn-outline-light btn-sm" type="submit">Déconnexion</button>
+            </form>
+        </div>
+    </div>
+</nav>
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1><i class="bi bi-box-seam"></i> Détails du Produit</h1>
+        <a th:href="@{/produits}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> Retour à la liste
+        </a>
+    </div>
+
+    <div th:if="${produit}">
+        <!-- Debug Info -->
+        <div class="alert alert-info">
+            <strong>Debug Info:</strong>
+            Product ID: <span th:text="${produit.id}">N/A</span> |
+            DetailProduit: <span th:text="${produit.detailProduit != null ? 'Present' : 'NULL'}">N/A</span> |
+            Categorie: <span th:text="${produit.categorie != null ? produit.categorie.nom : 'NULL'}">N/A</span>
+        </div>
+
+        <div class="row">
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="card-title mb-0" th:text="${produit.nom}">Nom du produit</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p><strong>Description:</strong>
+                                    <span th:text="${produit.description} ?: 'Non spécifiée'">Description</span>
+                                </p>
+                                <p><strong>Prix:</strong>
+                                    <span th:text="${produit.prix} ?: 'Non spécifié'">0.00</span> DH
+                                </p>
+                                <p><strong>Code Barre:</strong>
+                                    <span th:text="${produit.codeBarre} ?: 'Non spécifié'">Code barre</span>
+                                </p>
+                                <p><strong>Date d'expiration:</strong>
+                                    <span th:if="${produit.dateExpiration}"
+                                          th:text="${#temporals.format(produit.dateExpiration, 'dd/MM/yyyy')}">
+                                          01/01/2025
+                                    </span>
+                                    <span th:unless="${produit.dateExpiration}">Non spécifiée</span>
+                                </p>
+                            </div>
+                            <div class="col-md-6">
+                                <p><strong>Catégorie:</strong>
+                                    <span th:if="${produit.categorie}"
+                                          th:text="${produit.categorie.nom}"
+                                          class="badge bg-primary">
+                                    </span>
+                                    <span th:unless="${produit.categorie}" class="text-muted">
+                                        Non catégorisé
+                                    </span>
+                                </p>
+                                <p><strong>Fournisseur:</strong>
+                                    <span th:if="${produit.fournisseur}"
+                                          th:text="${produit.fournisseur.nom}">
+                                          Fournisseur
+                                    </span>
+                                    <span th:unless="${produit.fournisseur}" class="text-muted">
+                                        Non spécifié
+                                    </span>
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Détails du produit -->
+                        <div th:if="${produit.detailProduit}" class="mt-4">
+                            <h5>Détails techniques</h5>
+                            <div class="card">
+                                <div class="card-body">
+                                    <p><strong>Fabricant:</strong>
+                                        <span th:text="${produit.detailProduit.fabricant}">Fabricant</span>
+                                    </p>
+                                    <p><strong>Pays d'origine:</strong>
+                                        <span th:text="${produit.detailProduit.paysOrigine}">Pays</span>
+                                    </p>
+                                    <p><strong>Composition:</strong>
+                                        <span th:text="${produit.detailProduit.composition}">Composition</span>
+                                    </p>
+                                    <p><strong>Dosage:</strong>
+                                        <span th:text="${produit.detailProduit.dosage}">Dosage</span>
+                                    </p>
+                                    <p><strong>Indications:</strong>
+                                        <span th:text="${produit.detailProduit.indications}">Indications</span>
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div th:unless="${produit.detailProduit}" class="mt-4 alert alert-warning">
+                            <i class="bi bi-exclamation-triangle"></i>
+                            Aucun détail technique disponible pour ce produit.
+                        </div>
+
+                        <!-- Tags - SECTION CORRIGÉE -->
+                        <div th:if="${produit.tags != null and !produit.tags.isEmpty()}" class="mt-4">
+                            <h5>Étiquettes</h5>
+                            <div>
+                                <span th:each="tag : ${produit.tags}"
+                                      class="badge bg-secondary me-1"
+                                      th:text="${tag.libelle}">
+                                      Tag
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-footer">
+                        <!-- Show edit button only for ADMIN and PHARMACIEN -->
+                        <a th:href="@{/produits/edit/{id}(id=${produit.id})}"
+                           sec:authorize="hasAnyRole('ADMIN', 'PHARMACIEN')"
+                           class="btn btn-warning">
+                            <i class="bi bi-pencil"></i> Modifier
+                        </a>
+                        <a th:href="@{/produits}" class="btn btn-secondary">Retour à la liste</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div th:unless="${produit}" class="alert alert-warning">
+        <i class="bi bi-exclamation-triangle"></i> Produit non trouvé.
+    </div>
+</div>
+
+<footer class="bg-light text-center mt-5 py-3">
+    <div class="container">
+        <span class="text-muted">Gestion de Stock Pharmacie - Spring Boot & MySQL</span>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

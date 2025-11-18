@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Liste des Produits</title>
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.7.2/font/bootstrap-icons.css">
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container">
+        <a class="navbar-brand" href="/">
+            <i class="bi bi-capsule"></i> PharmaStock
+        </a>
+        <div class="navbar-nav">
+            <a class="nav-link" href="/">Accueil</a>
+            <a class="nav-link" href="/produits">Produits</a>
+            <a class="nav-link" href="/api/produits">API Produits</a>
+        </div>
+        <div class="navbar-nav ms-auto">
+            <span class="navbar-text me-3" sec:authorize="isAuthenticated()">
+                Connecté en tant que: <span sec:authentication="name"></span>
+                (<span sec:authentication="principal.authorities"></span>)
+            </span>
+            <form th:action="@{/logout}" method="post" sec:authorize="isAuthenticated()" class="d-inline">
+                <button class="btn btn-outline-light btn-sm" type="submit">Déconnexion</button>
+            </form>
+        </div>
+    </div>
+</nav>
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1><i class="bi bi-box-seam"></i> Liste des Produits</h1>
+        <!-- Show "Nouveau Produit" button only for ADMIN and PHARMACIEN -->
+        <a href="/produits/new"
+           sec:authorize="hasAnyRole('ADMIN', 'PHARMACIEN')"
+           class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i> Nouveau Produit
+        </a>
+    </div>
+
+    <!-- Role-based access message -->
+    <div sec:authorize="hasAnyRole('CAISSIER', 'CLIENT')" class="alert alert-info">
+        <i class="bi bi-info-circle"></i>
+        <strong>Accès Lecture Seule:</strong> Vous pouvez consulter les médicaments mais pas les modifier.
+    </div>
+
+    <div sec:authorize="hasAnyRole('ADMIN', 'PHARMACIEN')" class="alert alert-success">
+        <i class="bi bi-pencil-square"></i>
+        <strong>Accès Complet:</strong> Vous pouvez consulter et modifier les médicaments.
+    </div>
+
+    <!-- Products Table -->
+    <div class="card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover">
+                    <thead class="table-dark">
+                    <tr>
+                        <th>ID</th>
+                        <th>Nom</th>
+                        <th>Description</th>
+                        <th>Prix (DH)</th>
+                        <th>Catégorie</th>
+                        <th>Date Expiration</th>
+                        <th sec:authorize="hasAnyRole('ADMIN', 'PHARMACIEN', 'CAISSIER', 'CLIENT')">Actions</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <!-- Check if we have products -->
+                    <tr th:if="${produits != null and !produits.empty}">
+                        <td colspan="7" class="text-center text-success">
+                            <i class="bi bi-check-circle"></i>
+                            Données chargées avec succès!
+                            <span th:text="${produits.size()}"></span> produits trouvés.
+                        </td>
+                    </tr>
+
+                    <!-- Display each product -->
+                    <tr th:each="produit : ${produits}">
+                        <td th:text="${produit.id}">ID</td>
+                        <td th:text="${produit.nom}">Nom</td>
+                        <td th:text="${produit.description}">Description</td>
+                        <td th:text="${produit.prix}">Prix</td>
+                        <td>
+                            <span th:if="${produit.categorie != null}"
+                                  th:text="${produit.categorie.nom}"
+                                  class="badge bg-primary">
+                            </span>
+                            <span th:if="${produit.categorie == null}" class="badge bg-secondary">
+                                Sans catégorie
+                            </span>
+                        </td>
+                        <td th:text="${produit.dateExpiration}">Date</td>
+                        <td>
+                            <!-- Actions for ADMIN and PHARMACIEN (Edit/Delete) -->
+                            <div sec:authorize="hasAnyRole('ADMIN', 'PHARMACIEN')">
+                                <a th:href="@{/produits/edit/{id}(id=${produit.id})}"
+                                   class="btn btn-warning btn-sm">
+                                    <i class="bi bi-pencil"></i> Modifier
+                                </a>
+
+                                <!-- Delete button only for ADMIN -->
+                                <a th:href="@{/produits/delete/{id}(id=${produit.id})}"
+                                   sec:authorize="hasRole('ADMIN')"
+                                   class="btn btn-danger btn-sm"
+                                   onclick="return confirm('Êtes-vous sûr de vouloir supprimer ce produit?')">
+                                    <i class="bi bi-trash"></i> Supprimer
+                                </a>
+                            </div>
+
+                            <!-- Actions for CAISSIER and CLIENT (View only) -->
+                            <div sec:authorize="hasAnyRole('CAISSIER', 'CLIENT')">
+                                <a th:href="@{/produits/{id}(id=${produit.id})}"
+                                   class="btn btn-info btn-sm">
+                                    <i class="bi bi-eye"></i> Voir
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+
+                    <!-- Show message if no products -->
+                    <tr th:if="${produits == null or produits.empty}">
+                        <td colspan="7" class="text-center text-muted">
+                            <i class="bi bi-inbox"></i> Aucun produit trouvé
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Simple Product List (Alternative display) -->
+    <div class="mt-4">
+        <h3>Liste Simple des Produits:</h3>
+        <div th:if="${produits != null}">
+            <div th:each="produit : ${produits}" class="card mb-2">
+                <div class="card-body">
+                    <h5 th:text="${produit.nom}">Nom du produit</h5>
+                    <p th:text="${produit.description}">Description</p>
+                    <p><strong>Prix:</strong> <span th:text="${produit.prix}">0</span> DH</p>
+                    <p th:if="${produit.categorie != null}">
+                        <strong>Catégorie:</strong>
+                        <span th:text="${produit.categorie.nom}" class="badge bg-primary"></span>
+                    </p>
+
+                    <!-- Role-based actions in card view -->
+                    <div class="mt-2">
+                        <!-- ADMIN and PHARMACIEN actions -->
+                        <div sec:authorize="hasAnyRole('ADMIN', 'PHARMACIEN')">
+                            <a th:href="@{/produits/edit/{id}(id=${produit.id})}"
+                               class="btn btn-warning btn-sm">
+                                <i class="bi bi-pencil"></i> Modifier
+                            </a>
+                            <a th:href="@{/produits/delete/{id}(id=${produit.id})}"
+                               sec:authorize="hasRole('ADMIN')"
+                               class="btn btn-danger btn-sm"
+                               onclick="return confirm('Êtes-vous sûr de vouloir supprimer ce produit?')">
+                                <i class="bi bi-trash"></i> Supprimer
+                            </a>
+                        </div>
+
+                        <!-- CAISSIER and CLIENT actions -->
+                        <div sec:authorize="hasAnyRole('CAISSIER', 'CLIENT')">
+                            <a th:href="@{/produits/{id}(id=${produit.id})}"
+                               class="btn btn-info btn-sm">
+                                <i class="bi bi-eye"></i> Voir Détails
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer class="bg-light text-center mt-5 py-3">
+    <div class="container">
+        <span class="text-muted">Gestion de Stock Pharmacie - Spring Boot & MySQL</span>
+    </div>
+</footer>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
